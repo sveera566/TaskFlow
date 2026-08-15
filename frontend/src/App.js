@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import './App.css';
 
 const API_URL = 'http://localhost:8080/api/tasks';
+const AI_URL = 'http://localhost:8080/api/ai';
 
 function App() {
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState('medium');
+  const [aiSuggestion, setAiSuggestion] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     fetchTasks();
@@ -66,6 +69,24 @@ function App() {
     }
   };
 
+  const getAISuggestion = async (taskTitle) => {
+    setAiLoading(true);
+    setAiSuggestion('');
+    try {
+      const response = await fetch(`${AI_URL}/suggest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task: taskTitle })
+      });
+      const data = await response.json();
+      setAiSuggestion(data.suggestion);
+    } catch (error) {
+      console.error('Error getting AI suggestion:', error);
+      setAiSuggestion('Error connecting to AI service');
+    }
+    setAiLoading(false);
+  };
+
   const getPriorityColor = (priority) => {
     switch (priority) {
       case 'high': return '#ef4444';
@@ -73,6 +94,13 @@ function App() {
       case 'low': return '#22c55e';
       default: return '#6b7280';
     }
+  };
+
+  const renderAISuggestion = (text) => {
+    const lines = text.split('\\n').filter(line => line.trim());
+    return lines.map((line, index) => (
+      <p key={index} style={{ marginBottom: '6px' }}>{line}</p>
+    ));
   };
 
   return (
@@ -103,6 +131,14 @@ function App() {
         <button type="submit">Add Task</button>
       </form>
 
+      {aiSuggestion && (
+        <div className="ai-box">
+          <h3>AI Suggestion</h3>
+          {renderAISuggestion(aiSuggestion)}
+          <button className="close-btn" onClick={() => setAiSuggestion('')}>Close</button>
+        </div>
+      )}
+
       <div className="task-list">
         {tasks.length === 0 ? (
           <p className="empty">No tasks yet. Add one above!</p>
@@ -127,9 +163,14 @@ function App() {
                 <span className="task-date">
                   {new Date(task.createdAt).toLocaleDateString()}
                 </span>
-                <button className="delete-btn" onClick={() => deleteTask(task.id)}>
-                  Delete
-                </button>
+                <div className="task-actions">
+                  <button className="ai-btn" onClick={() => getAISuggestion(task.title)} disabled={aiLoading}>
+                    {aiLoading ? 'Thinking...' : 'AI Suggest'}
+                  </button>
+                  <button className="delete-btn" onClick={() => deleteTask(task.id)}>
+                    Delete
+                  </button>
+                </div>
               </div>
             </div>
           ))
