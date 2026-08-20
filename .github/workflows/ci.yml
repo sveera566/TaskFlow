@@ -21,7 +21,9 @@ jobs:
 
     - name: Create application properties
       working-directory: ./backend
-      run: echo "gemini.api.key=test-key-for-ci" > src/main/resources/application.properties
+      run: |
+        mkdir -p src/main/resources
+        echo "gemini.api.key=test-key-for-ci" > src/main/resources/application.properties
 
     - name: Build and Test Backend
       working-directory: ./backend
