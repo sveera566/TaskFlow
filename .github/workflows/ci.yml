@@ -19,6 +19,10 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
 
+    - name: Create application properties
+      working-directory: ./backend
+      run: echo "gemini.api.key=test-key-for-ci" > src/main/resources/application.properties
+
     - name: Build and Test Backend
       working-directory: ./backend
       run: ./mvnw clean test
@@ -26,7 +30,7 @@ jobs:
     - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '22'
 
     - name: Install Frontend Dependencies
       working-directory: ./frontend
